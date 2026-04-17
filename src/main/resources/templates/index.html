@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Система обліку автопарку</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+
+        .main-wrapper {
+            display: flex; gap: 25px; max-width: 1400px; margin: 0 auto; align-items: flex-start;
+        }
+
+        .left-column, .right-column { flex: 1; min-width: 0; }
+        .right-column { position: sticky; top: 20px; }
+
+        .container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        h2 { color: #1a73e8; margin-top: 0; border-bottom: 2px solid #e8f0fe; padding-bottom: 8px; font-size: 1.3rem; }
+
+        .form-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .form-row input { padding: 9px; border: 1px solid #dadce0; border-radius: 6px; flex: 1; outline: none; }
+        .input-small { max-width: 70px; }
+
+        label { display: block; margin-bottom: 4px; font-weight: 600; color: #5f6368; font-size: 13px; }
+        select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; background: #f8f9fa; font-size: 14px; cursor: pointer; margin-bottom: 12px; }
+
+        .btn { cursor: pointer; padding: 10px 15px; border: none; border-radius: 6px; font-weight: bold; color: white; transition: 0.2s; text-decoration: none; display: inline-block; text-align: center; font-size: 14px; }
+        .btn-green { background: #34a853; }
+        .btn-blue { background: #1a73e8; }
+        .btn-orange { background: #fbbc04; color: #3c4043; }
+        .btn-purple { background: #a142f4; width: 100%; margin-top: 10px; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Результати та історія */
+        .result-card { background: #ffffff; border: 1px solid #1a73e8; padding: 15px; border-radius: 10px; box-shadow: 0 4px 10px rgba(26, 115, 232, 0.1); }
+        .result-header { color: #1a73e8; font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; display: block; text-align: center; border-bottom: 1px solid #e8f0fe; padding-bottom: 5px; }
+        .row-group { display: flex; gap: 10px; border-bottom: 1px solid #f1f3f4; }
+        .result-item { flex: 1; display: flex; align-items: center; padding: 10px 0; font-size: 13px; min-width: 0; }
+        .tag { background: #e8f0fe; color: #1a73e8; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 10px; text-transform: uppercase; margin-right: 8px; flex-shrink: 0; }
+        .mileage-box { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-top: 15px; border: 1px dashed #1a73e8; }
+        .odo-value { font-size: 24px; font-weight: bold; color: #1a73e8; text-align: center; display: block; }
+        .history-container { margin-top: 20px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { background: #f8f9fa; text-align: left; padding: 10px; border-bottom: 2px solid #eee; color: #5f6368; }
+        td { padding: 8px; border-bottom: 1px solid #eee; }
+
+        /* Модальне вікно */
+        dialog { border: none; border-radius: 12px; box-shadow: 0 0 30px rgba(0,0,0,0.3); width: 650px; padding: 0; overflow: hidden; }
+        dialog::backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); }
+        .modal-header { background: #1a73e8; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-content { padding: 20px; max-height: 500px; overflow-y: auto; }
+        .modal-section-title { color: #1a73e8; margin: 20px 0 10px 0; border-bottom: 1px solid #e8f0fe; padding-bottom: 5px; font-size: 1.1rem; }
+        .modal-section-title:first-child { margin-top: 0; }
+
+        .action-btn { cursor: pointer; background: none; border: none; font-size: 16px; padding: 5px; transition: 0.2s; }
+        .action-btn:hover { transform: scale(1.1); }
+
+        .inline-edit-input {
+            width: 100%; padding: 6px; border: 1px solid transparent; background: none; font-size: 14px; border-radius: 4px; outline: none;
+        }
+        .inline-edit-input:not([readonly]) { background: white; border-color: #1a73e8; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+<div style="position: fixed; top: 20px; right: 20px; z-index: 99;">
+    <button onclick="document.getElementById('settingsModal').showModal()"
+            style="background: white; border: none; font-size: 28px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 50%; width: 55px; height: 55px; display: flex; align-items: center; justify-content: center;">⚙️</button>
+</div>
+
+<div class="main-wrapper">
+    <div class="left-column">
+        <div class="container">
+            <h2>➕ Додати дані</h2>
+            <form th:action="@{/greet}" th:object="${person}" method="post" class="form-row">
+                <input type="text" th:field="*{fullName}" placeholder="ПІБ водія" required />
+                <button type="submit" class="btn btn-green">Зберегти</button>
+            </form>
+            <form th:action="@{/add-car}" th:object="${car}" method="post" class="form-row">
+                <input type="text" th:field="*{brand}" placeholder="Марка" required />
+                <input type="text" th:field="*{plateNumber}" placeholder="Номер" required />
+                <input type="number" step="0.1" th:field="*{engineVolume}" placeholder="Об'єм" required class="input-small"/>
+                <button type="submit" class="btn btn-blue">Додати</button>
+            </form>
+            <form th:action="@{/add-route}" th:object="${route}" method="post" class="form-row">
+                <input type="text" th:field="*{name}" placeholder="Маршрут" required />
+                <button type="submit" class="btn btn-orange">Створити</button>
+            </form>
+        </div>
+
+        <div class="container">
+            <h2>⚙️ Формування поїздки</h2>
+            <label>Водій:</label>
+            <select id="pSelect" onchange="resync()">
+                <option value="0">-- Оберіть водія --</option>
+                <option th:each="p : ${allPeople}" th:value="${p.id}" th:text="${p.fullName}" th:selected="${selectedPerson != null && selectedPerson.id == p.id}"></option>
+            </select>
+            <label>Автомобіль:</label>
+            <select id="cSelect" onchange="resync()">
+                <option value="0">-- Оберіть авто --</option>
+                <option th:each="c : ${allCars}" th:value="${c.id}"
+                        th:text="${c.brand + ' [' + c.plateNumber + '] — ' + (c.totalMileage ?: 0.0) + ' км'}"
+                        th:selected="${selectedCar != null && selectedCar.id == c.id}"></option>
+            </select>
+            <label>Напрямок:</label>
+            <select id="rSelect" onchange="resync()">
+                <option value="0">-- Оберіть маршрут --</option>
+                <option th:each="r : ${allRoutes}" th:value="${r.id}" th:text="${r.name}" th:selected="${selectedRoute != null && selectedRoute.id == r.id}"></option>
+            </select>
+        </div>
+    </div>
+
+    <div class="right-column">
+        <div class="result-card">
+            <span class="result-header">📋 Деталі поточної зміни</span>
+            <div th:if="${selectedPerson == null && selectedCar == null && selectedRoute == null}" style="text-align: center; color: #999; padding: 30px 0;">
+                <p>Сформуйте поїздку в лівій панелі</p>
+            </div>
+            <div th:if="${selectedPerson != null || selectedCar != null || selectedRoute != null}">
+                <div class="row-group">
+                    <div class="result-item"><span class="tag">Дата</span> <b th:text="${currentDate}"></b></div>
+                    <div class="result-item" th:if="${selectedPerson != null}"><span class="tag">Водій</span> <b th:text="${selectedPerson.fullName}"></b></div>
+                </div>
+                <div class="row-group">
+                    <div class="result-item" th:if="${selectedCar != null}"><span class="tag">Авто</span> <b th:text="${selectedCar.brand}"></b></div>
+                    <div class="result-item" th:if="${selectedRoute != null}"><span class="tag">Шлях</span> <b th:text="${selectedRoute.name}"></b></div>
+                </div>
+                <div class="mileage-box" th:if="${selectedCar != null}">
+                    <span class="odo-value" id="oldOdo"><span th:text="${selectedCar.totalMileage ?: 0.0}">0.0</span> км</span>
+                    <form th:action="@{/update-mileage}" method="post" style="margin-top: 10px;">
+                        <input type="hidden" name="carId" th:value="${selectedCar.id}" />
+                        <input type="hidden" name="pId" th:value="${selectedPerson != null ? selectedPerson.id : 0}" />
+                        <input type="hidden" name="rId" th:value="${selectedRoute != null ? selectedRoute.id : 0}" />
+                        <input type="number" step="0.1" name="newOdometer" id="newOdoInput" th:attr="min=${selectedCar.totalMileage ?: 0.0}" placeholder="Новий одометр" oninput="calculateTrip()" required
+                               style="width: 100%; padding: 10px; border: 2px solid #1a73e8; border-radius: 6px; font-size: 15px; font-weight: bold; box-sizing: border-box;"/>
+                        <div id="tripResult" class="trip-calc">🚀 Рейс: <span id="tripDistance">0</span> км</div>
+                        <button type="submit" class="btn btn-purple" style="padding: 12px; font-size: 16px;">🏁 Зафіксувати приїзд</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-container">
+            <h3 style="margin: 0 0 10px 0; font-size: 15px; color: #1a73e8;">📜 Історія рейсів</h3>
+            <table>
+                <thead><tr><th>Дата</th><th>Водій</th><th>Авто</th><th>Маршрут</th><th>Км</th></tr></thead>
+                <tbody>
+                <tr th:each="t : ${trips}">
+                    <td th:text="${#temporals.format(t.date, 'dd.MM.yyyy')}"></td>
+                    <td th:text="${t.personName}"></td>
+                    <td th:text="${t.carInfo}"></td>
+                    <td th:text="${t.routeName}"></td>
+                    <td style="font-weight:bold; color:#34a853;" th:text="${'+' + t.distance}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<dialog id="settingsModal">
+    <div class="modal-header">
+        <h3 style="margin: 0;">⚙️ Керування списками</h3>
+        <button onclick="document.getElementById('settingsModal').close()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">✕</button>
+    </div>
+    <div class="modal-content">
+
+        <h4 class="modal-section-title">📍 Маршрути</h4>
+        <table style="width: 100%;">
+            <tr th:each="r : ${allRoutes}">
+                <td>
+                    <form th:action="@{/update-route}" method="post" style="display: flex; align-items: center; gap: 5px;">
+                        <input type="hidden" name="id" th:value="${r.id}" />
+                        <input type="text" name="name" th:value="${r.name}" th:id="'input-r-' + ${r.id}" class="inline-edit-input" readonly required />
+                        <button type="submit" th:id="'save-r-' + ${r.id}" class="action-btn" style="display: none; color: #34a853;">✅</button>
+                        <button type="button" th:id="'cancel-r-' + ${r.id}" class="action-btn" style="display: none; color: #d93025;" th:onclick="'disableEditing(\'r\',' + ${r.id} + ')'">✕</button>
+                    </form>
+                </td>
+                <td style="text-align: right; width: 80px;">
+                    <button class="action-btn" th:id="'edit-btn-r-' + ${r.id}" th:onclick="'enableEditing(\'r\',' + ${r.id} + ')'">✎</button>
+                    <a th:href="@{/delete-route/{id}(id=${r.id})}" class="action-btn" style="color: #d93025; text-decoration: none;" onclick="return confirm('Видалити?')">🗑</a>
+                </td>
+            </tr>
+        </table>
+
+        <h4 class="modal-section-title">👤 Водії</h4>
+        <table style="width: 100%;">
+            <tr th:each="p : ${allPeople}">
+                <td>
+                    <form th:action="@{/update-person}" method="post" style="display: flex; align-items: center; gap: 5px;">
+                        <input type="hidden" name="id" th:value="${p.id}" />
+                        <input type="text" name="fullName" th:value="${p.fullName}" th:id="'input-p-' + ${p.id}" class="inline-edit-input" readonly required />
+                        <button type="submit" th:id="'save-p-' + ${p.id}" class="action-btn" style="display: none; color: #34a853;">✅</button>
+                        <button type="button" th:id="'cancel-p-' + ${p.id}" class="action-btn" style="display: none; color: #d93025;" th:onclick="'disableEditing(\'p\',' + ${p.id} + ')'">✕</button>
+                    </form>
+                </td>
+                <td style="text-align: right; width: 80px;">
+                    <button class="action-btn" th:id="'edit-btn-p-' + ${p.id}" th:onclick="'enableEditing(\'p\',' + ${p.id} + ')'">✎</button>
+                    <a th:href="@{/delete-person/{id}(id=${p.id})}" class="action-btn" style="color: #d93025; text-decoration: none;" onclick="return confirm('Видалити?')">🗑</a>
+                </td>
+            </tr>
+        </table>
+
+        <h4 class="modal-section-title">🚗 Автомобілі</h4>
+        <table style="width: 100%;">
+            <tr th:each="c : ${allCars}">
+                <td>
+                    <form th:action="@{/update-car}" method="post" style="display: flex; flex-direction: column; gap: 2px;">
+                        <input type="hidden" name="id" th:value="${c.id}" />
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" name="brand" th:value="${c.brand}" th:id="'input-c1-' + ${c.id}" class="inline-edit-input" style="font-weight: bold;" readonly required />
+                            <input type="text" name="plateNumber" th:value="${c.plateNumber}" th:id="'input-c2-' + ${c.id}" class="inline-edit-input" style="width: 100px; color: #1a73e8;" readonly required />
+
+                            <button type="submit" th:id="'save-c-' + ${c.id}" class="action-btn" style="display: none; color: #34a853;">✅</button>
+                            <button type="button" th:id="'cancel-c-' + ${c.id}" class="action-btn" style="display: none; color: #d93025;" th:onclick="'disableEditing(\'c\',' + ${c.id} + ')'">✕</button>
+                        </div>
+                    </form>
+                </td>
+                <td style="text-align: right; width: 80px;">
+                    <button class="action-btn" th:id="'edit-btn-c-' + ${c.id}" th:onclick="'enableEditing(\'c\',' + ${c.id} + ')'">✎</button>
+                    <a th:href="@{/delete-car/{id}(id=${c.id})}" class="action-btn" style="color: #d93025; text-decoration: none;" onclick="return confirm('Видалити?')">🗑</a>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <div style="padding: 15px; background: #f8f9fa; text-align: right;">
+        <button onclick="document.getElementById('settingsModal').close()" class="btn" style="background: #5f6368;">Закрити</button>
+    </div>
+</dialog>
+
+<script th:inline="javascript">
+    function resync() {
+        const p = document.getElementById('pSelect').value;
+        const c = document.getElementById('cSelect').value;
+        const r = document.getElementById('rSelect').value;
+        window.location.href = '/select-work/' + p + '/' + c + '/' + r;
+    }
+
+    function calculateTrip() {
+        const oldOdo = parseFloat(document.getElementById('oldOdo').innerText) || 0;
+        const newOdo = parseFloat(document.getElementById('newOdoInput').value);
+        const res = document.getElementById('tripResult');
+        const dist = document.getElementById('tripDistance');
+        if (newOdo > oldOdo) {
+            dist.innerText = (newOdo - oldOdo).toFixed(1);
+            res.style.display = 'block';
+        } else { res.style.display = 'none'; }
+    }
+
+    // Універсальні функції для inline-редагування
+    function enableEditing(type, id) {
+        // Знаходимо всі інпути для цього ID (для авто їх два)
+        const inputs = document.querySelectorAll(`[id^='input-${type}'][id$='-${id}']`);
+        inputs.forEach(input => input.readOnly = false);
+        inputs[0].focus();
+
+        document.getElementById(`save-${type}-${id}`).style.display = 'inline-block';
+        document.getElementById(`cancel-${type}-${id}`).style.display = 'inline-block';
+        document.getElementById(`edit-btn-${type}-${id}`).style.display = 'none';
+    }
+
+    function disableEditing(type, id) {
+        const inputs = document.querySelectorAll(`[id^='input-${type}'][id$='-${id}']`);
+        inputs.forEach(input => {
+            input.readOnly = true;
+            input.value = input.defaultValue; // Повертаємо старе значення
+        });
+
+        document.getElementById(`save-${type}-${id}`).style.display = 'none';
+        document.getElementById(`cancel-${type}-${id}`).style.display = 'none';
+        document.getElementById(`edit-btn-${type}-${id}`).style.display = 'inline-block';
+    }
+
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('settings') === 'true') {
+            document.getElementById('settingsModal').showModal();
+        }
+    }
+</script>
+</body>
+</html>

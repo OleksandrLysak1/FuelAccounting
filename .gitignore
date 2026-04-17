@@ -1,0 +1,67 @@
+# --- Java & Build Tools ---
+bin/
+build/
+out/
+target/
+.gradle/
+.lock
+.properties
+lib/
+*.class
+*.jar
+*.war
+*.ear
+
+# --- IntelliJ IDEA ---
+.idea/
+*.iws
+*.iml
+*.ipr
+# Виключаємо конкретно файл з налаштуваннями робочого простору, який постійно змінюється
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/shelf/
+.idea/dictionaries/
+.idea/libraries/
+
+# --- Spring Boot ---
+HELP.md
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# --- Gradle ---
+.gradle
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# --- Log files ---
+*.log
+logs/
+
+# --- OS generated files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# --- Environment & Sensitive data ---
+.env
+.env.local
+local.properties
+
+# --- NetBeans & VS Code ---
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+.vscode/

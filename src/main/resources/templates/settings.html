@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Налаштування бази даних</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --danger: #d93025;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #202124;
+            --border: #dadce0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .settings-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover { opacity: 0.8; }
+
+        .section-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #5f6368;
+            padding: 10px;
+            border-bottom: 2px solid var(--bg);
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--bg);
+            font-size: 0.95rem;
+        }
+
+        tr:hover { background-color: #fcfcfc; }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+        }
+
+        .action-link {
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 5px 10px;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+
+        .edit-link { color: var(--primary); background: #e8f0fe; }
+        .edit-link:hover { background: #d2e3fc; }
+
+        .delete-link { color: var(--danger); background: #fce8e6; }
+        .delete-link:hover { background: #fad2cf; }
+
+        .badge {
+            background: #f1f3f4;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            color: #5f6368;
+        }
+    </style>
+</head>
+<body>
+
+<div class="settings-container">
+    <div class="header">
+        <a href="/" class="back-btn">← Повернутися до панелі обліку</a>
+        <h1 style="margin:0; font-size: 1.5rem;">⚙️ Керування довідниками</h1>
+    </div>
+
+    <div class="section-card">
+        <h2>📍 Маршрути</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Назва маршруту</th>
+                <th style="text-align: right;">Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${allRoutes}">
+                <td th:text="${r.name}">Київ - Львів</td>
+                <td class="actions">
+                    <a th:href="@{/edit-route/{id}(id=${r.id})}" class="action-link edit-link">✎ Редагувати</a>
+                    <a th:href="@{/delete-route/{id}(id=${r.id})}"
+                       class="action-link delete-link"
+                       onclick="return confirm('Видалити цей маршрут?')">🗑 Видалити</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(allRoutes)}">
+                <td colspan="2" style="text-align: center; color: #999; padding: 30px;">Список маршрутів порожній</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section-card">
+        <h2>🚗 Автопарк</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Автомобіль</th>
+                <th>Об'єм</th>
+                <th>Пробіг</th>
+                <th style="text-align: right;">Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${allCars}">
+                <td>
+                    <strong th:text="${c.brand}"></strong>
+                    <span class="badge" th:text="${c.plateNumber}">AA 1111 BB</span>
+                </td>
+                <td th:text="${c.engineVolume + ' л'}">2.0 л</td>
+                <td th:text="${(c.totalMileage ?: 0.0) + ' км'}">1500 км</td>
+                <td class="actions">
+                    <a th:href="@{/delete-car/{id}(id=${c.id})}"
+                       class="action-link delete-link"
+                       onclick="return confirm('Видалити автомобіль?')">🗑 Видалити</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(allCars)}">
+                <td colspan="4" style="text-align: center; color: #999; padding: 30px;">Автомобілі не додані</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section-card">
+        <h2>👤 Персонал</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ПІБ Водія</th>
+                <th style="text-align: right;">Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${allPeople}">
+                <td th:text="${p.fullName}">Іванов Іван Іванович</td>
+                <td class="actions">
+                    <a th:href="@{/delete-person/{id}(id=${p.id})}"
+                       class="action-link delete-link"
+                       onclick="return confirm('Видалити водія?')">🗑 Видалити</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(allPeople)}">
+                <td colspan="2" style="text-align: center; color: #999; padding: 30px;">Водії не зареєстровані</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>
